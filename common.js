@@ -732,6 +732,66 @@ const BASE_URL =
 
 
 // =======================
+// AVAILABLE PHOTOS
+// =======================
+
+// The CMS lost every file uploaded before this moment (server outage).
+// The database still lists those files, but opening them returns 403.
+// Re-uploading a photo gives it a new date, so it shows up automatically.
+// If the old files are ever restored from a backup, set this to 0.
+
+const PHOTOS_AVAILABLE_SINCE =
+    Date.parse("2026-12-28T00:00:00Z");
+
+function isFileAvailable(file) {
+
+    return Boolean(
+        file?.id &&
+        Date.parse(file.uploaded_on) >= PHOTOS_AVAILABLE_SINCE
+    );
+
+}
+
+// Keeps only colors that have a working photo, and only products
+// that still have at least one such color.
+// A color without a working cover uses its first working gallery photo.
+
+function withAvailablePhotos(products) {
+
+    return products
+        .map(product => ({
+
+            ...product,
+
+            bag_variants: (product.bag_variants || [])
+                .map(variant => {
+
+                    const gallery =
+                        (variant.gallery || [])
+                            .map(item => item.directus_files_id)
+                            .filter(isFileAvailable);
+
+                    const cover =
+                        isFileAvailable(variant.cover_img)
+                            ? variant.cover_img
+                            : gallery.shift();
+
+                    return {
+                        ...variant,
+                        cover_img: cover,
+                        gallery
+                    };
+
+                })
+                .filter(variant => variant.cover_img)
+
+        }))
+        .filter(product => product.bag_variants.length > 0);
+
+}
+
+
+// =======================
 // PRIMARY VARIANT
 // =======================
 
@@ -1203,6 +1263,7 @@ function createProductCard(product) {
                             alt="${productName}"
                             loading="lazy"
                             class="product_image"
+                            onerror="this.closest('.product_card').style.display='none'"
                         />
 
                         <div class="product_colors_preview">

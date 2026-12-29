@@ -73,14 +73,24 @@ async function loadProduct() {
     try {
 
         const response = await fetch(
-            `${BASE_URL}/items/bag_collection?filter[slug][_eq]=${slug}&fields=*.*.*`
+            `${BASE_URL}/items/bag_collection?filter[slug][_eq]=${slug}&fields=*.*.*,bag_variants.gallery.directus_files_id.id,bag_variants.gallery.directus_files_id.uploaded_on`
         );
 
         const result =
             await response.json();
 
         const product =
-            result.data[0];
+            withAvailablePhotos(result.data)[0];
+
+        // NOTHING TO SHOW: GO TO THE FULL LIST
+
+        if (!product) {
+
+            window.location.replace("products.html");
+
+            return;
+
+        }
 
         product.bag_variants.sort((a, b) => {
 
@@ -314,7 +324,7 @@ async function loadProduct() {
                 variant.cover_img.id,
 
                 ...variant.gallery.map(
-                    item => item.directus_files_id
+                    file => file.id
                 )
 
             ];
@@ -625,14 +635,14 @@ async function loadRelatedProducts() {
     try {
 
         const response = await fetch(
-            `${BASE_URL}/items/bag_collection?fields=*,bag_variants.*,bag_variants.cover_img.*,bag_variants.color.hex,bag_variants.color.name_ka,bag_variants.color.name_en`
+            `${BASE_URL}/items/bag_collection?fields=*,bag_variants.*,bag_variants.cover_img.*,bag_variants.color.hex,bag_variants.color.name_ka,bag_variants.color.name_en,bag_variants.gallery.directus_files_id.id,bag_variants.gallery.directus_files_id.uploaded_on`
         );
 
         const result = await response.json();
 
         let products = result.data;
 
-        products = products.filter(
+        products = withAvailablePhotos(products).filter(
             product => product.slug !== slug
         );
 

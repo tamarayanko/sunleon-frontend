@@ -55,7 +55,7 @@ async function loadProducts() {
         const response =
             await fetch(
 
-                `${BASE_URL}/items/bag_collection?fields=*,categories.categories_id.*,bag_variants.*,bag_variants.cover_img.*,bag_variants.color.*`
+                `${BASE_URL}/items/bag_collection?fields=*,categories.categories_id.*,bag_variants.*,bag_variants.cover_img.*,bag_variants.color.*,bag_variants.gallery.directus_files_id.id,bag_variants.gallery.directus_files_id.uploaded_on`
 
             );
 
@@ -113,6 +113,11 @@ async function loadProducts() {
             }
 
         }
+
+        // HIDE PRODUCTS WITHOUT WORKING PHOTOS
+
+        products =
+            withAvailablePhotos(products);
 
         if (currentSale) {
 
