@@ -114,7 +114,7 @@ async function loadVideoReviews() {
         const response =
             await fetch(
 
-                `${BASE_URL}/items/bag_collection?fields=slug,name_en,name_ka,review_video`
+                `${BASE_URL}/items/bag_collection?fields=slug,name_en,name_ka,review_video.id,review_video.uploaded_on`
 
             );
 
@@ -124,15 +124,18 @@ async function loadVideoReviews() {
         const products =
             result.data.filter(
                 product =>
-                    product.review_video
+                    isFileAvailable(product.review_video)
             );
+
+        videoReviewSection.parentElement.style.display =
+            products.length ? "" : "none";
 
         videoReviewSection.innerHTML = "";
 
         products.forEach(product => {
 
             const videoUrl =
-                `${BASE_URL}/assets/${product.review_video}`;
+                `${BASE_URL}/assets/${product.review_video.id}`;
 
             videoReviewSection.innerHTML += `
 
@@ -199,7 +202,7 @@ async function loadBestSellers() {
         const response =
             await fetch(
 
-                `${BASE_URL}/items/bag_collection?fields=*,categories.categories_id.*,bag_variants.*,bag_variants.cover_img.*,bag_variants.color.*`
+                `${BASE_URL}/items/bag_collection?fields=*,categories.categories_id.*,bag_variants.*,bag_variants.cover_img.*,bag_variants.color.*,bag_variants.gallery.directus_files_id.id,bag_variants.gallery.directus_files_id.uploaded_on`
 
             );
 
@@ -207,14 +210,17 @@ async function loadBestSellers() {
             await response.json();
 
         const products =
-            result.data.filter(
+            withAvailablePhotos(result.data).filter(
                 product =>
                     product.categories?.some(
                         item =>
-                            item.categories_id.slug ===
+                            item.categories_id?.slug ===
                             "best-sellers"
                     )
             );
+
+        bestSellersSection.parentElement.style.display =
+            products.length ? "" : "none";
 
         const duplicatedProducts = [
             ...products,
@@ -265,6 +271,8 @@ async function loadSales() {
         const sale =
             result.data[0];
 
+        if (!sale) return;
+
         const expiresAt =
             new Date(
                 sale.expires_at
@@ -281,8 +289,6 @@ async function loadSales() {
             return;
 
         }
-
-        if (!sale) return;
 
         const imageUrl =
             `${BASE_URL}/assets/${sale.sale_img.id}`;
